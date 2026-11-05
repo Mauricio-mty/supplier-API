@@ -40,6 +40,7 @@ export class CalidadService {
       SELECT 
       cal.id AS calidad_evaluation_id,
           p.numero_orden_compra,
+          cat.nombre AS categoria,
           p.fecha_entrega_prevista,
           pro.codigo AS codigo_producto,
           pro.nombre AS nombre_producto,
@@ -54,6 +55,8 @@ export class CalidadService {
           cal.fecha_evaluacion,
           cal.revisado AS calidad_revisado
       FROM public.purchase_orders AS p
+      INNER JOIN public.requisitions AS r ON p.requisition_id=r.id
+	  INNER JOIN public.categories AS cat ON r.category_id=cat.id
       INNER JOIN public.purchase_order_items AS po ON p.id = po.purchase_order_id
       INNER JOIN public.suppliers AS su ON p.supplier_id = su.id
       INNER JOIN public.products AS pro ON po.product_id = pro.id
