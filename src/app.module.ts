@@ -7,6 +7,7 @@ import { BodegaModule } from './evaluations/bodega/bodega.module';
 import { CalidadModule } from './evaluations/calidad/calidad.module';
 import { ComprasModule } from './evaluations/compras/compras.module';
 import { RendimientosModule } from './evaluations/rendimiento/rendimiento.module';
+import { PurchaseOrderModule } from './purchase_order/purchase_order.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { RendimientosModule } from './evaluations/rendimiento/rendimiento.module
     CalidadModule,
     ComprasModule,
     RendimientosModule,
+    PurchaseOrderModule,
   ],
 })
 export class AppModule {}
