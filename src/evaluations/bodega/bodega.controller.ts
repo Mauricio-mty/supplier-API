@@ -25,7 +25,10 @@ export class BodegaController {
   // 🚚 Carga de datos (Creación de evaluación)
   @Post()
   @Roles(UserRole.EMPLEADO)
-  async create(@Body() createBodegaDto: CreateBodegaDto, @Req() req) {
+  async create(
+    @Body() createBodegaDto: CreateBodegaDto,
+    @Req() req: { user: { nombre: string } },
+  ) {
     // req.user.nombre se obtiene del JWT de forma segura
     const usuarioNombre = req.user.nombre;
     return this.bodegaService.create(createBodegaDto, usuarioNombre);
@@ -49,7 +52,7 @@ export class BodegaController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateBodegaDto: UpdateBodegaDto,
-    @Req() req,
+    @Req() req: { user: { nombre: string } },
   ) {
     const usuarioNombre = req.user.nombre;
     return this.bodegaService.update(id, updateBodegaDto, usuarioNombre);

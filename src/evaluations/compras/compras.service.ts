@@ -6,6 +6,28 @@ import { CreateComprasDto } from './dto/create-compras.dto';
 import { UpdateComprasDto } from './dto/update-compras.dto';
 import { RendimientosService } from '../rendimiento/rendimiento.service';
 
+// Fila devuelta por las consultas SQL nativas de evaluación de compras.
+type ComprasOrderEvaluationRow = {
+  compras_evaluation_id?: string | null;
+  numero_orden_compra: string;
+  categoria?: string | null;
+  fecha_entrega_prevista: Date | null;
+  codigo_producto: string;
+  nombre_producto: string;
+  nombre_proveedor: string;
+  order_item_id: string;
+  cantidad: number;
+  bodega_revisado?: boolean | null;
+  bodega_aprobado?: boolean | null;
+  fecha_ingreso?: Date | null;
+  calidad_revisado?: boolean | null;
+  calidad_aprobado?: boolean | null;
+  cumple_entrega: string | null;
+  cumple_servicio: string | null;
+  producto_finalizado: boolean | null;
+  fecha_evaluacion: Date | null;
+};
+
 @Injectable()
 export class ComprasService {
   constructor(
@@ -44,7 +66,7 @@ export class ComprasService {
   }
 
   // 🔍 CONSULTA GENERAL: Historial completo para el panel de Compras
-  async findAll() {
+  async findAll(): Promise<ComprasOrderEvaluationRow[]> {
     const query = `
       SELECT 
       com.id AS compras_evaluation_id,
@@ -75,11 +97,15 @@ FROM public.purchase_orders AS p
       LEFT JOIN public.calidad_evaluations AS cal ON po.id = cal.purchase_order_item_id
       LEFT JOIN public.compras_evaluations AS com ON po.id = com.purchase_order_item_id;
     `;
-    return await this.dataSource.query(query);
+    return (await this.dataSource.query(
+      query,
+    )) as ComprasOrderEvaluationRow[];
   }
 
   // 🔍 CONSULTA INDIVIDUAL: Datos de un ítem específico para abrir el formulario
-  async findOneByOrderItem(orderItemId: string) {
+  async findOneByOrderItem(
+    orderItemId: string,
+  ): Promise<ComprasOrderEvaluationRow> {
     const query = `
       SELECT 
       com.id AS compras_evaluation_id,
@@ -108,7 +134,9 @@ FROM public.purchase_orders AS p
       LEFT JOIN public.compras_evaluations AS com ON po.id = com.purchase_order_item_id
       WHERE po.id = $1;
     `;
-    const resultado = await this.dataSource.query(query, [orderItemId]);
+    const resultado = (await this.dataSource.query(query, [
+      orderItemId,
+    ])) as ComprasOrderEvaluationRow[];
 
     if (!resultado || resultado.length === 0) {
       throw new NotFoundException(

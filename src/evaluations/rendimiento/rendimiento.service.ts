@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, Between, MoreThanOrEqual, LessThanOrEqual } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Rendimiento } from './entities/rendimiento.entity';
 import { CreateRendimientoDTo } from './dto/create-rendimiento.dto';
 import {
@@ -28,6 +28,20 @@ type PerformanceSourceRow = {
   cumple_norma: boolean | null;
   cumple_entrega: CumpleEntregaRango | null;
   cumple_servicio: NivelServicio | null;
+};
+
+// Fila de la vista enriquecida que devuelve `getAll`.
+type RendimientoListRow = {
+  id: string;
+  proveedor_id: string;
+  numero_orden_compra: string;
+  nombre_producto: string;
+  nombre_proveedor: string;
+  bodega_performance: number;
+  calidad_performance: number;
+  compras_performance: number;
+  total_performance: number;
+  date_performance: Date;
 };
 
 @Injectable()
@@ -87,7 +101,7 @@ export class RendimientosService {
     proveedor_id?: string;
     fecha_inicio?: string;
     fecha_fin?: string;
-  }) {
+  }): Promise<RendimientoListRow[]> {
     const conditions: string[] = [];
     const params: any[] = [];
     let paramIndex = 1;
@@ -138,7 +152,10 @@ export class RendimientosService {
       ORDER BY re.date_performance DESC
     `;
 
-    return await this.dataSource.query(query, params);
+    return (await this.dataSource.query(
+      query,
+      params,
+    )) as RendimientoListRow[];
   }
 
   /**
@@ -173,7 +190,9 @@ export class RendimientosService {
       LIMIT 1;
     `;
 
-    const resultado = await this.dataSource.query(query, [purchaseOrderItemId]);
+    const resultado = (await this.dataSource.query(query, [
+      purchaseOrderItemId,
+    ])) as PerformanceSourceRow[];
 
     if (!resultado || resultado.length === 0) {
       throw new NotFoundException(
@@ -244,7 +263,7 @@ export class RendimientosService {
       source.identificacion_producto_ok ? 15 : 0,
       source.embalaje_ok ? 20 : 0,
       source.libre_plagas ? 15 : 0,
-      source.estado_completitud === 'Completo' ? 20 : 0,
+      source.estado_completitud === EstadoCompletitud.COMPLETO ? 20 : 0,
     ].reduce((total, value) => total + value, 0);
   }
 

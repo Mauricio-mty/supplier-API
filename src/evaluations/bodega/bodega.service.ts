@@ -4,7 +4,32 @@ import { Repository, DataSource } from 'typeorm'; // 💡 Importamos DataSource
 import { BodegaEvaluation } from './entities/bodega-evaluation.entity';
 import { CreateBodegaDto } from './dto/create-bodega.dto';
 import { UpdateBodegaDto } from './dto/update-bodega.dto';
-import {RendimientosService} from '../rendimiento/rendimiento.service'; // 💡 Importamos el servicio de rendimiento para usarlo en la creación de evaluaciones
+import { RendimientosService } from '../rendimiento/rendimiento.service'; // 💡 Importamos el servicio de rendimiento para usarlo en la creación de evaluaciones
+
+// Fila devuelta por las consultas SQL nativas de evaluación de bodega.
+type BodegaOrderEvaluationRow = {
+  bodega_evaluation_id?: string | null;
+  id?: string | null;
+  numero_orden_compra: string;
+  fecha_entrega_prevista: Date | null;
+  codigo_producto: string;
+  nombre_producto: string;
+  categoria: string | null;
+  nombre_proveedor: string;
+  order_item_id: string;
+  cantidad: number;
+  cantidad_recibida: number | null;
+  fecha_ingreso: Date | null;
+  limpieza: boolean | null;
+  equipo_proteccion: boolean | null;
+  identificacion_producto_ok: boolean | null;
+  libre_plagas: boolean | null;
+  estado_completitud: string | null;
+  tiene_fecha_vencimiento: boolean | null;
+  embalaje_ok: boolean | null;
+  ingreso_aprobado: boolean | null;
+  revisado: boolean | null;
+};
 
 @Injectable()
 export class BodegaService {
@@ -34,7 +59,7 @@ export class BodegaService {
     return await this.bodegaRepository.save(nuevaEvaluacion);
   }
 
-  async findAllOrdersAndEvaluations() {
+  async findAllOrdersAndEvaluations(): Promise<BodegaOrderEvaluationRow[]> {
     const query = `
       SELECT 
         ev.id AS bodega_evaluation_id,
@@ -67,14 +92,18 @@ export class BodegaService {
     `;
 
     // Ejecuta la consulta nativa masiva
-    const resultado = await this.dataSource.query(query);
+    const resultado = (await this.dataSource.query(
+      query,
+    )) as BodegaOrderEvaluationRow[];
 
     // Retorna la lista completa (si está vacía, devolverá un arreglo [])
     return resultado;
   }
 
   // 🔍 MÉTODO DE CONSULTA CON TU SQL NATIVO
-  async findOneByOrderItem(orderItemId: string) {
+  async findOneByOrderItem(
+    orderItemId: string,
+  ): Promise<BodegaOrderEvaluationRow> {
     const query = `
       SELECT 
           ev.id,
@@ -108,7 +137,9 @@ export class BodegaService {
     `;
 
     // Ejecutamos the query pasando el UUID in the arreglo de parámetros
-    const resultado = await this.dataSource.query(query, [orderItemId]);
+    const resultado = (await this.dataSource.query(query, [
+      orderItemId,
+    ])) as BodegaOrderEvaluationRow[];
 
     // Si the query no retorna ninguna fila, significa que el order_item_id no existe in the system
     if (!resultado || resultado.length === 0) {
@@ -122,36 +153,37 @@ export class BodegaService {
   }
 
   async update(
-  id: string,
-  updateBodegaDto: UpdateBodegaDto,
-  usuarioNombre: string,
-): Promise<BodegaEvaluation> {
-  // 1. Buscamos si la evaluación existe
-  const evaluacion = await this.bodegaRepository.findOne({ where: { id } });
-  if (!evaluacion) {
-    throw new NotFoundException(
-      `La evaluación de bodega con ID ${id} no existe.`,
+    id: string,
+    updateBodegaDto: UpdateBodegaDto,
+    usuarioNombre: string,
+  ): Promise<BodegaEvaluation> {
+    // 1. Buscamos si la evaluación existe
+    const evaluacion = await this.bodegaRepository.findOne({ where: { id } });
+    if (!evaluacion) {
+      throw new NotFoundException(
+        `La evaluación de bodega con ID ${id} no existe.`,
+      );
+    }
+
+    // 2. Fusionamos los cambios y actualizamos quién editó por última vez
+    const evaluacionEditada = this.bodegaRepository.merge(evaluacion, {
+      ...updateBodegaDto,
+      evaluado_por: usuarioNombre, // Queda registrado quién hizo la última modificación
+    });
+
+    // 3. Guardamos en la base de datos
+    const evaluacionGuardada =
+      await this.bodegaRepository.save(evaluacionEditada);
+
+    // 🚀 4. Disparamos el recálculo del rendimiento para este ítem
+    // Esto actualizará automáticamente el score del proveedor
+    await this.rendimientosService.createFromOrderItemId(
+      evaluacionGuardada.purchase_order_item_id,
     );
+
+    // 5. Retornamos la evaluación guardada
+    return evaluacionGuardada;
   }
-
-  // 2. Fusionamos los cambios y actualizamos quién editó por última vez
-  const evaluacionEditada = this.bodegaRepository.merge(evaluacion, {
-    ...updateBodegaDto,
-    evaluado_por: usuarioNombre, // Queda registrado quién hizo la última modificación
-  });
-
-  // 3. Guardamos en la base de datos
-  const evaluacionGuardada = await this.bodegaRepository.save(evaluacionEditada);
-
-  // 🚀 4. Disparamos el recálculo del rendimiento para este ítem
-  // Esto actualizará automáticamente el score del proveedor
-  await this.rendimientosService.createFromOrderItemId(
-    evaluacionGuardada.purchase_order_item_id,
-  );
-
-  // 5. Retornamos la evaluación guardada
-  return evaluacionGuardada;
-}
 
   async findTableRecords(): Promise<BodegaEvaluation[]> {
     return await this.bodegaRepository.find({

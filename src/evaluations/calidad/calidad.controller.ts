@@ -8,7 +8,6 @@ import {
   Param,
   Put,
   ParseUUIDPipe,
-  Delete,
 } from '@nestjs/common';
 import { CalidadService } from './calidad.service';
 import { CreateCalidadDto } from './dto/create-calidad.dto';
@@ -26,7 +25,10 @@ export class CalidadController {
   // 📝 Enviar evaluación de calidad
   @Post()
   @Roles(UserRole.ADMIN_CALIDAD)
-  async create(@Body() createCalidadDto: CreateCalidadDto, @Req() req) {
+  async create(
+    @Body() createCalidadDto: CreateCalidadDto,
+    @Req() req: { user: { nombre: string } },
+  ) {
     const usuarioNombre = req.user.nombre; // Extraído de forma segura desde el JWT decodificado
     return this.calidadService.create(createCalidadDto, usuarioNombre);
   }
@@ -50,7 +52,7 @@ export class CalidadController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCalidadDto: UpdateCalidadDto,
-    @Req() req,
+    @Req() req: { user: { nombre: string } },
   ) {
     const usuarioNombre = req.user.nombre;
     return this.calidadService.update(id, updateCalidadDto, usuarioNombre);

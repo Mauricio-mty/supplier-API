@@ -4,7 +4,30 @@ import { Repository, DataSource } from 'typeorm';
 import { CalidadEvaluation } from './entities/calidad-evaluation.entity';
 import { CreateCalidadDto } from './dto/create-calidad.dto';
 import { UpdateCalidadDto } from './dto/update-calidad.dto';
-import {RendimientosService} from '../rendimiento/rendimiento.service';
+import { RendimientosService } from '../rendimiento/rendimiento.service';
+
+// Fila devuelta por las consultas SQL nativas de evaluación de calidad.
+type CalidadOrderEvaluationRow = {
+  calidad_evaluation_id?: string | null;
+  numero_orden_compra: string;
+  categoria?: string | null;
+  fecha_entrega_prevista: Date | null;
+  codigo_producto: string;
+  nombre_producto: string;
+  nombre_proveedor?: string;
+  order_item_id: string;
+  cantidad: number;
+  bodega_completitud?: string | null;
+  bodega_ingreso_aprobado?: boolean | null;
+  cumple_calidad: boolean | null;
+  cumple_norma: boolean | null;
+  accion_tomada?: string | null;
+  fecha_evaluacion: Date | null;
+  calidad_revisado?: boolean | null;
+  revisado?: boolean | null;
+  evaluado_por?: string | null;
+  comentarios?: string | null;
+};
 
 @Injectable()
 export class CalidadService {
@@ -35,7 +58,7 @@ export class CalidadService {
   }
 
   // 🔍 CONSULTA GENERAL: Listar todo el historial para el panel de Calidad
-  async findAll() {
+  async findAll(): Promise<CalidadOrderEvaluationRow[]> {
     const query = `
       SELECT 
       cal.id AS calidad_evaluation_id,
@@ -63,11 +86,15 @@ export class CalidadService {
       LEFT JOIN public.bodega_evaluations AS ev ON po.id = ev.purchase_order_item_id
       LEFT JOIN public.calidad_evaluations AS cal ON po.id = cal.purchase_order_item_id;
     `;
-    return await this.dataSource.query(query);
+    return (await this.dataSource.query(
+      query,
+    )) as CalidadOrderEvaluationRow[];
   }
 
   // 🔍 CONSULTA INDIVIDUAL: Buscar los detalles de un solo ítem seleccionado
-  async findOneByOrderItem(orderItemId: string) {
+  async findOneByOrderItem(
+    orderItemId: string,
+  ): Promise<CalidadOrderEvaluationRow> {
     const query = `
      
       select
@@ -92,7 +119,9 @@ export class CalidadService {
       LEFT JOIN public.calidad_evaluations as ev on po.id=ev.purchase_order_item_id
       WHERE po.id = $1;
     `;
-    const resultado = await this.dataSource.query(query, [orderItemId]);
+    const resultado = (await this.dataSource.query(query, [
+      orderItemId,
+    ])) as CalidadOrderEvaluationRow[];
 
     if (!resultado || resultado.length === 0) {
       throw new NotFoundException(
@@ -102,7 +131,7 @@ export class CalidadService {
     return resultado[0];
   }
 
-    async update(
+  async update(
     id: string,
     updateCalidadDto: UpdateCalidadDto,
     usuarioNombre: string,
@@ -126,7 +155,9 @@ export class CalidadService {
 
     // 🚀 4. Disparamos el recálculo del rendimiento para este ítem
     // Esto actualizará automáticamente el score del proveedor con los nuevos datos de calidad
-    await this.rendimientosService.createFromOrderItemId(guardado.purchase_order_item_id);
+    await this.rendimientosService.createFromOrderItemId(
+      guardado.purchase_order_item_id,
+    );
 
     // 5. Retornamos la evaluación guardada
     return guardado;

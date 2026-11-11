@@ -25,7 +25,10 @@ export class ComprasController {
   // 📝 Registrar cierre y evaluación comercial
   @Post()
   @Roles(UserRole.USUARIO)
-  async create(@Body() createComprasDto: CreateComprasDto, @Req() req) {
+  async create(
+    @Body() createComprasDto: CreateComprasDto,
+    @Req() req: { user: { nombre: string } },
+  ) {
     const usuarioNombre = req.user.nombre; // Extraído de forma segura desde tu JWT
     return this.comprasService.create(createComprasDto, usuarioNombre);
   }
@@ -49,7 +52,7 @@ export class ComprasController {
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateComprasDto: UpdateComprasDto,
-    @Req() req,
+    @Req() req: { user: { nombre: string } },
   ) {
     const usuarioNombre = req.user.nombre;
     return this.comprasService.update(id, updateComprasDto, usuarioNombre);
