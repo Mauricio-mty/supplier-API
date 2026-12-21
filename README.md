@@ -118,8 +118,14 @@ Base path: **`/bodega-evaluations`**
 ### 2) Listado historial (panel)
 `GET /bodega-evaluations`
 
-Acepta el filtro opcional `categorias`, con nombres separados por comas. Por ejemplo:
-`GET /bodega-evaluations?categorias=Materia%20Prima,Material%20de%20Empaque`
+Por defecto, devuelve todas las compras. Acepta los filtros opcionales `categorias`, `fecha_inicio` y `fecha_fin`. Las fechas usan formato `YYYY-MM-DD` y los límites son inclusivos; si se envían, filtran por fecha prevista de entrega.
+
+Ejemplos:
+```http
+GET /bodega-evaluations
+GET /bodega-evaluations?categorias=Materia%20Prima,Material%20de%20Empaque
+GET /bodega-evaluations?fecha_inicio=2026-12-01&fecha_fin=2026-12-21
+```
 
 La autenticación puede hacerse con JWT como antes o con el header `X-API-Key` para integraciones externas. Para habilitar la API key, configura `BODEGA_READ_API_KEY` en el entorno del servidor con un valor aleatorio y secreto. Puedes generar uno con:
 

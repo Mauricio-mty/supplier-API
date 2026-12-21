@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm'; // 💡 Importamos DataSource
 import { BodegaEvaluation } from './entities/bodega-evaluation.entity';
@@ -61,6 +65,8 @@ export class BodegaService {
 
   async findAllOrdersAndEvaluations(
     categorias?: string,
+    fechaInicio?: string,
+    fechaFin?: string,
   ): Promise<BodegaOrderEvaluationRow[]> {
     const categoriasSeleccionadas = categorias
       ?.split(',')
@@ -69,11 +75,48 @@ export class BodegaService {
     const categoriasNormalizadas = categoriasSeleccionadas?.map((categoria) =>
       categoria.toLowerCase(),
     );
+    const fechaInicioValidada =
+      fechaInicio === undefined
+        ? undefined
+        : this.validateDateOnly(fechaInicio, 'fecha_inicio');
+    const fechaFinValidada =
+      fechaFin === undefined
+        ? undefined
+        : this.validateDateOnly(fechaFin, 'fecha_fin');
 
-    const whereClause =
-      categoriasNormalizadas && categoriasNormalizadas.length > 0
-        ? 'WHERE LOWER(BTRIM(cat.nombre)) = ANY($1)'
-        : '';
+    if (
+      fechaInicioValidada &&
+      fechaFinValidada &&
+      fechaInicioValidada > fechaFinValidada
+    ) {
+      throw new BadRequestException(
+        'fecha_inicio no puede ser posterior a fecha_fin',
+      );
+    }
+
+    const queryParameters: (string | string[])[] = [];
+    const whereConditions: string[] = [];
+
+    if (categoriasNormalizadas && categoriasNormalizadas.length > 0) {
+      queryParameters.push(categoriasNormalizadas);
+      whereConditions.push(
+        `LOWER(BTRIM(cat.nombre)) = ANY($${queryParameters.length})`,
+      );
+    }
+
+    if (fechaInicioValidada) {
+      queryParameters.push(fechaInicioValidada);
+      whereConditions.push(
+        `p.fecha_entrega_prevista >= $${queryParameters.length}::date`,
+      );
+    }
+
+    if (fechaFinValidada) {
+      queryParameters.push(fechaFinValidada);
+      whereConditions.push(
+        `p.fecha_entrega_prevista < ($${queryParameters.length}::date + INTERVAL '1 day')`,
+      );
+    }
 
     const query = `
       SELECT 
@@ -104,18 +147,30 @@ export class BodegaService {
       LEFT JOIN public.requisitions AS r ON r.id = p.requisition_id
       LEFT JOIN public.categories AS cat ON cat.id = r.category_id
       LEFT JOIN public.bodega_evaluations AS ev ON po.id = ev.purchase_order_item_id
-      ${whereClause};
+      ${whereConditions.length ? `WHERE ${whereConditions.join('\n        AND ')}` : ''};
     `;
 
-    const resultado =
-      categoriasNormalizadas && categoriasNormalizadas.length > 0
-        ? await this.dataSource.query<BodegaOrderEvaluationRow[]>(query, [
-            categoriasNormalizadas,
-          ])
-        : await this.dataSource.query<BodegaOrderEvaluationRow[]>(query);
+    const resultado = await this.dataSource.query<BodegaOrderEvaluationRow[]>(
+      query,
+      queryParameters,
+    );
 
     // Retorna la lista completa (si está vacía, devolverá un arreglo [])
     return resultado;
+  }
+
+  private validateDateOnly(value: string, field: string): string {
+    const date = new Date(`${value}T00:00:00.000Z`);
+
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== value
+    ) {
+      throw new BadRequestException(`${field} debe tener formato YYYY-MM-DD`);
+    }
+
+    return value;
   }
 
   // 🔍 MÉTODO DE CONSULTA CON TU SQL NATIVO

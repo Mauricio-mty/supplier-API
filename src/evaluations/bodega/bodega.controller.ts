@@ -39,8 +39,16 @@ export class BodegaController {
   @Get()
   @UseGuards(BodegaReadAuthGuard)
   @Roles(UserRole.EMPLEADO, UserRole.USUARIO)
-  async findAll(@Query('categorias') categorias?: string) {
-    return this.bodegaService.findAllOrdersAndEvaluations(categorias);
+  async findAll(
+    @Query('categorias') categorias?: string,
+    @Query('fecha_inicio') fechaInicio?: string,
+    @Query('fecha_fin') fechaFin?: string,
+  ) {
+    return this.bodegaService.findAllOrdersAndEvaluations(
+      categorias,
+      fechaInicio,
+      fechaFin,
+    );
   }
 
   // 🔍 Consulta de datos
