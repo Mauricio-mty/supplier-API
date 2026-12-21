@@ -8,6 +8,7 @@ import {
   Param,
   Put,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import { BodegaService } from './bodega.service';
 import { CreateBodegaDto } from './dto/create-bodega.dto';
@@ -16,14 +17,15 @@ import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Roles } from '../../auth/decorators/roles.decorator';
 import { UserRole } from '../../auth/enums/role.enum';
 import { UpdateBodegaDto } from './dto/update-bodega.dto';
+import { BodegaReadAuthGuard } from './guards/bodega-read-auth.guard';
 
 @Controller('bodega-evaluations')
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class BodegaController {
   constructor(private readonly bodegaService: BodegaService) {}
 
   // 🚚 Carga de datos (Creación de evaluación)
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.EMPLEADO)
   async create(
     @Body() createBodegaDto: CreateBodegaDto,
@@ -35,19 +37,22 @@ export class BodegaController {
   }
 
   @Get()
+  @UseGuards(BodegaReadAuthGuard)
   @Roles(UserRole.EMPLEADO, UserRole.USUARIO)
-  async findAll() {
-    return this.bodegaService.findAllOrdersAndEvaluations();
+  async findAll(@Query('categorias') categorias?: string) {
+    return this.bodegaService.findAllOrdersAndEvaluations(categorias);
   }
 
   // 🔍 Consulta de datos
   @Get('item/:orderItemId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.EMPLEADO, UserRole.USUARIO)
   async findOne(@Param('orderItemId', ParseUUIDPipe) orderItemId: string) {
     return this.bodegaService.findOneByOrderItem(orderItemId);
   }
 
   @Put(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.EMPLEADO)
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -59,6 +64,7 @@ export class BodegaController {
   }
 
   @Get('pure-list')
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.EMPLEADO, UserRole.USUARIO)
   async findPureList() {
     return this.bodegaService.findTableRecords();

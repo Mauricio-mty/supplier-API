@@ -59,7 +59,22 @@ export class BodegaService {
     return await this.bodegaRepository.save(nuevaEvaluacion);
   }
 
-  async findAllOrdersAndEvaluations(): Promise<BodegaOrderEvaluationRow[]> {
+  async findAllOrdersAndEvaluations(
+    categorias?: string,
+  ): Promise<BodegaOrderEvaluationRow[]> {
+    const categoriasSeleccionadas = categorias
+      ?.split(',')
+      .map((categoria) => categoria.trim())
+      .filter((categoria) => categoria.length > 0);
+    const categoriasNormalizadas = categoriasSeleccionadas?.map((categoria) =>
+      categoria.toLowerCase(),
+    );
+
+    const whereClause =
+      categoriasNormalizadas && categoriasNormalizadas.length > 0
+        ? 'WHERE LOWER(BTRIM(cat.nombre)) = ANY($1)'
+        : '';
+
     const query = `
       SELECT 
         ev.id AS bodega_evaluation_id,
@@ -88,13 +103,16 @@ export class BodegaService {
       INNER JOIN public.products AS pro ON po.product_id = pro.id
       LEFT JOIN public.requisitions AS r ON r.id = p.requisition_id
       LEFT JOIN public.categories AS cat ON cat.id = r.category_id
-      LEFT JOIN public.bodega_evaluations AS ev ON po.id = ev.purchase_order_item_id;
+      LEFT JOIN public.bodega_evaluations AS ev ON po.id = ev.purchase_order_item_id
+      ${whereClause};
     `;
 
-    // Ejecuta la consulta nativa masiva
-    const resultado = (await this.dataSource.query(
-      query,
-    )) as BodegaOrderEvaluationRow[];
+    const resultado =
+      categoriasNormalizadas && categoriasNormalizadas.length > 0
+        ? await this.dataSource.query<BodegaOrderEvaluationRow[]>(query, [
+            categoriasNormalizadas,
+          ])
+        : await this.dataSource.query<BodegaOrderEvaluationRow[]>(query);
 
     // Retorna la lista completa (si está vacía, devolverá un arreglo [])
     return resultado;
@@ -137,9 +155,10 @@ export class BodegaService {
     `;
 
     // Ejecutamos the query pasando el UUID in the arreglo de parámetros
-    const resultado = (await this.dataSource.query(query, [
-      orderItemId,
-    ])) as BodegaOrderEvaluationRow[];
+    const resultado = await this.dataSource.query<BodegaOrderEvaluationRow[]>(
+      query,
+      [orderItemId],
+    );
 
     // Si the query no retorna ninguna fila, significa que el order_item_id no existe in the system
     if (!resultado || resultado.length === 0) {

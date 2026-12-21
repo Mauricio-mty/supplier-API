@@ -9,7 +9,7 @@ NestJS API para gestionar evaluaciones de:
 - Por defecto la app escucha en: `http://localhost:3000`
 
 ## Auth (JWT Bearer)
-Todas las rutas de evaluación están protegidas con JWT (`JwtAuthGuard`).
+Las rutas de evaluación están protegidas con JWT (`JwtAuthGuard`), excepto el listado `GET /bodega-evaluations`, que también acepta una API key configurada en el servidor.
 
 ### Login
 `POST /auth/login`
@@ -117,6 +117,26 @@ Base path: **`/bodega-evaluations`**
 
 ### 2) Listado historial (panel)
 `GET /bodega-evaluations`
+
+Acepta el filtro opcional `categorias`, con nombres separados por comas. Por ejemplo:
+`GET /bodega-evaluations?categorias=Materia%20Prima,Material%20de%20Empaque`
+
+La autenticación puede hacerse con JWT como antes o con el header `X-API-Key` para integraciones externas. Para habilitar la API key, configura `BODEGA_READ_API_KEY` en el entorno del servidor con un valor aleatorio y secreto. Puedes generar uno con:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Si `BODEGA_READ_API_KEY` no está configurada, el acceso JWT continúa funcionando, pero la autenticación por API key no está disponible.
+
+Ejemplo de consumo con API key:
+```bash
+curl -G "https://api.ejemplo.com/bodega-evaluations" \
+  --data-urlencode "categorias=Materia Prima,Material de Empaque" \
+  -H "X-API-Key: $BODEGA_READ_API_KEY"
+```
+
+La API key solo autoriza este endpoint de lectura; no la incluyas en código de frontend o apps móviles públicas y usa HTTPS en producción.
 
 ### 3) Obtener detalle para formulario
 `GET /bodega-evaluations/item/:orderItemId`
