@@ -9,4 +9,5 @@ services:
     environment:
       - DATABASE_URL=postgresql://hermel:h33r%23M91@host.docker.internal:5001/requisiciones
       - JWT_SECRET=DclTLrmSKHFovBCUvVflWTNg1ZnlCXDXhM1Pr5QuEVZ
+      - BODEGA_READ_API_KEY=${BODEGA_READ_API_KEY:-}
     restart: always

@@ -134,6 +134,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Si `BODEGA_READ_API_KEY` no está configurada, el acceso JWT continúa funcionando, pero la autenticación por API key no está disponible.
+Al ejecutar con Docker Compose, define `BODEGA_READ_API_KEY` en el archivo `.env` del proyecto; Compose la pasa al contenedor.
 
 Ejemplo de consumo con API key:
 ```bash
