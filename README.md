@@ -9,7 +9,7 @@ NestJS API para gestionar evaluaciones de:
 - Por defecto la app escucha en: `http://localhost:3000`
 
 ## Auth (JWT Bearer)
-Las rutas de evaluación están protegidas con JWT (`JwtAuthGuard`), excepto el listado `GET /bodega-evaluations`, que también acepta una API key configurada en el servidor.
+Las rutas de evaluación están protegidas con JWT (`JwtAuthGuard`). `GET /bodega-evaluations` y `PATCH /calidad-evaluations/:id` también aceptan la API key `BODEGA_READ_API_KEY` en el header `X-API-Key`.
 
 ### Login
 `POST /auth/login`
@@ -161,7 +161,7 @@ La misma API key también autoriza `PATCH /calidad-evaluations/:id`. No la inclu
 ## Endpoints - Calidad
 Base path: **`/calidad-evaluations`**
 
-> Requiere `Authorization: Bearer <token>`
+> Requiere `Authorization: Bearer <token>`. El `PATCH /:id` también acepta `X-API-Key`.
 
 ### 1) Crear evaluación
 `POST /calidad-evaluations`
