@@ -7,7 +7,11 @@ services:
     ports:
       - "3001:3000"
     environment:
-      - DATABASE_URL=postgresql://hermel:h33r%23M91@host.docker.internal:5001/requisiciones
-      - JWT_SECRET=DclTLrmSKHFovBCUvVflWTNg1ZnlCXDXhM1Pr5QuEVZ
+      - "DB_HOST=${DB_HOST:?Set DB_HOST in the deployment environment}"
+      - "DB_PORT=${DB_PORT:-5432}"
+      - "DB_USERNAME=${DB_USERNAME:?Set DB_USERNAME in the deployment environment}"
+      - "DB_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in the deployment environment}"
+      - "DB_NAME=${DB_NAME:?Set DB_NAME in the deployment environment}"
+      - "JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in the deployment environment}"
       - BODEGA_READ_API_KEY=${BODEGA_READ_API_KEY:-}
     restart: always
