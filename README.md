@@ -143,7 +143,7 @@ curl -G "https://api.ejemplo.com/bodega-evaluations" \
   -H "X-API-Key: $BODEGA_READ_API_KEY"
 ```
 
-La API key solo autoriza este endpoint de lectura; no la incluyas en código de frontend o apps móviles públicas y usa HTTPS en producción.
+La misma API key también autoriza `PATCH /calidad-evaluations/:id`. No la incluyas en código de frontend o apps móviles públicas y usa HTTPS en producción.
 
 ### 3) Obtener detalle para formulario
 `GET /bodega-evaluations/item/:orderItemId`
@@ -181,9 +181,18 @@ Base path: **`/calidad-evaluations`**
 `GET /calidad-evaluations/item/:orderItemId`
 
 ### 4) Actualizar evaluación por id
-`PUT /calidad-evaluations/:id`
+`PATCH /calidad-evaluations/:id`
 
 **Body** (`UpdateCalidadDto`): opcional (PartialType), mismos tipos que `CreateCalidadDto`.
+
+La autenticación acepta el JWT de `ADMIN_CALIDAD` o el header `X-API-Key` con el mismo valor que `GET /bodega-evaluations` (`BODEGA_READ_API_KEY`). Con JWT, `evaluado_por` queda con el nombre del token. Con API key, queda como `integracion-externa`.
+
+```bash
+curl -X PATCH "https://api.ejemplo.com/calidad-evaluations/<id>" \
+  -H "X-API-Key: $BODEGA_READ_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"cumple_norma": true}'
+```
 
 ### 5) Lista “pura” ordenada
 `GET /calidad-evaluations/pure-list`

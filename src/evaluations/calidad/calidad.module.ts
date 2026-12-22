@@ -4,10 +4,16 @@ import { CalidadService } from './calidad.service';
 import { CalidadController } from './calidad.controller';
 import { CalidadEvaluation } from './entities/calidad-evaluation.entity';
 import { RendimientosModule } from '../rendimiento/rendimiento.module';
+import { BodegaModule } from '../bodega/bodega.module';
+import { RolesGuard } from '../../auth/guards/roles.guard';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([CalidadEvaluation]), RendimientosModule], // 👈 Registra la entidad aquí
+  imports: [
+    TypeOrmModule.forFeature([CalidadEvaluation]),
+    RendimientosModule,
+    BodegaModule,
+  ], // 👈 Registra la entidad aquí
   controllers: [CalidadController],
-  providers: [CalidadService],
+  providers: [CalidadService, RolesGuard],
 })
 export class CalidadModule {}

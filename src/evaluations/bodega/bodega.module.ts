@@ -12,5 +12,6 @@ import { RolesGuard } from '../../auth/guards/roles.guard';
   imports: [TypeOrmModule.forFeature([BodegaEvaluation]), RendimientosModule], // 👈 Esto habilita el repositorio para inyectarlo en el servicio
   controllers: [BodegaController],
   providers: [BodegaService, BodegaReadAuthGuard, RolesGuard],
+  exports: [BodegaReadAuthGuard],
 })
 export class BodegaModule {}
