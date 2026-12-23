@@ -18,8 +18,6 @@ import { UserRole } from '../../auth/enums/role.enum';
 import { UpdateCalidadDto } from './dto/update-calidad.dto';
 import { BodegaReadAuthGuard } from '../bodega/guards/bodega-read-auth.guard';
 
-const EVALUADOR_INTEGRACION_EXTERNA = 'integracion-externa';
-
 @Controller('calidad-evaluations')
 export class CalidadController {
   constructor(private readonly calidadService: CalidadService) {}
@@ -60,8 +58,11 @@ export class CalidadController {
     @Body() updateCalidadDto: UpdateCalidadDto,
     @Req() req: { user?: { nombre: string } },
   ) {
-    const usuarioNombre = req.user?.nombre ?? EVALUADOR_INTEGRACION_EXTERNA;
-    return this.calidadService.update(id, updateCalidadDto, usuarioNombre);
+    // Con JWT manda siempre el nombre del token; con API key solo se actualiza
+    // evaluado_por si la integración lo envía explícitamente.
+    const evaluadoPor =
+      req.user?.nombre || updateCalidadDto.evaluado_por?.trim();
+    return this.calidadService.update(id, updateCalidadDto, evaluadoPor);
   }
 
   @Get('pure-list')

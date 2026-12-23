@@ -134,33 +134,78 @@ export class CalidadService {
   async update(
     id: string,
     updateCalidadDto: UpdateCalidadDto,
+    usuarioNombre?: string,
+  ): Promise<CalidadEvaluation> {
+    // 1. Buscamos si la evaluación existe. Se acepta tanto el id de
+    // calidad_evaluations como el purchase_order_item_id de la orden, que es el
+    // identificador con el que las apps externas relacionan el certificado.
+    const evaluacion = await this.calidadRepository.findOne({
+      where: [{ id }, { purchase_order_item_id: id }],
+    });
+
+    // evaluado_por se toma del parámetro (JWT o body de integración), no del DTO.
+    const cambios = { ...updateCalidadDto };
+    delete cambios.evaluado_por;
+    const evaluadoPor = usuarioNombre?.trim();
+
+    const evaluacionEditada = evaluacion
+      ? this.calidadRepository.merge(evaluacion, {
+          ...cambios,
+          ...(evaluadoPor ? { evaluado_por: evaluadoPor } : {}),
+        })
+      : await this.createForOrderItem(
+          id,
+          cambios,
+          evaluadoPor || 'integracion-externa',
+        );
+
+    const guardado = await this.calidadRepository.save(evaluacionEditada);
+
+    // El recálculo necesita bodega y compras. Si aún no existen, la evaluación
+    // de calidad queda guardada y el score se calcula cuando esas filas lleguen.
+    try {
+      await this.rendimientosService.createFromOrderItemId(
+        guardado.purchase_order_item_id,
+      );
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) {
+        throw error;
+      }
+    }
+
+    return guardado;
+  }
+
+  /**
+   * Crea la evaluación vinculada al ítem de la orden. El `:id` del PATCH es el
+   * purchase_order_item_id. Si ese ítem no existe, no hay nada que relacionar.
+   */
+  private async createForOrderItem(
+    orderItemId: string,
+    cambios: Omit<UpdateCalidadDto, 'evaluado_por'>,
     usuarioNombre: string,
   ): Promise<CalidadEvaluation> {
-    // 1. Buscamos si la evaluación existe
-    const evaluacion = await this.calidadRepository.findOne({ where: { id } });
-    if (!evaluacion) {
+    const items = (await this.dataSource.query(
+      `SELECT id FROM public.purchase_order_items WHERE id = $1 LIMIT 1`,
+      [orderItemId],
+    )) as Array<{ id: string }>;
+
+    if (!items?.length) {
       throw new NotFoundException(
-        `La evaluación de calidad con ID ${id} no existe.`,
+        `No se encontró el ítem de orden de compra con ID ${orderItemId}`,
       );
     }
 
-    // 2. Fusionamos los cambios y actualizamos quién editó por última vez
-    const evaluacionEditada = this.calidadRepository.merge(evaluacion, {
-      ...updateCalidadDto,
+    return this.calidadRepository.create({
+      ...cambios,
+      purchase_order_item_id: orderItemId,
+      cumple_calidad: cambios.cumple_calidad ?? false,
+      cumple_norma: cambios.cumple_norma ?? false,
+      accion_tomada: cambios.accion_tomada ?? '',
+      revisado: cambios.revisado ?? false,
+      fecha_evaluacion: cambios.fecha_evaluacion ?? new Date(),
       evaluado_por: usuarioNombre,
     });
-
-    // 3. Guardamos en la base de datos
-    const guardado = await this.calidadRepository.save(evaluacionEditada);
-
-    // 🚀 4. Disparamos el recálculo del rendimiento para este ítem
-    // Esto actualizará automáticamente el score del proveedor con los nuevos datos de calidad
-    await this.rendimientosService.createFromOrderItemId(
-      guardado.purchase_order_item_id,
-    );
-
-    // 5. Retornamos la evaluación guardada
-    return guardado;
   }
 
   async findTableRecord(): Promise<CalidadEvaluation[]> {

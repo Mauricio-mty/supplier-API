@@ -180,18 +180,22 @@ Base path: **`/calidad-evaluations`**
 ### 3) Obtener detalle para formulario
 `GET /calidad-evaluations/item/:orderItemId`
 
-### 4) Actualizar evaluación por id
+### 4) Actualizar o crear evaluación por ítem
 `PATCH /calidad-evaluations/:id`
 
-**Body** (`UpdateCalidadDto`): opcional (PartialType), mismos tipos que `CreateCalidadDto`.
+`:id` puede ser el UUID de `calidad_evaluations.id` o el `purchase_order_item_id` de la orden de compra asociada. Si no hay evaluación y el id existe en `purchase_order_items`, se crea la fila. Si ese ítem no existe, responde 404.
 
-La autenticación acepta el JWT de `ADMIN_CALIDAD` o el header `X-API-Key` con el mismo valor que `GET /bodega-evaluations` (`BODEGA_READ_API_KEY`). Con JWT, `evaluado_por` queda con el nombre del token. Con API key, queda como `integracion-externa`.
+Al crear, los campos omitidos quedan así: `cumple_calidad` `false`, `accion_tomada` `""`, `revisado` `false`. `fecha_evaluacion` queda con la fecha actual.
+
+**Body** (`UpdateCalidadDto`): opcional (PartialType), mismos tipos que `CreateCalidadDto` más `evaluado_por` (string, opcional).
+
+La autenticación acepta el JWT de `ADMIN_CALIDAD` o el header `X-API-Key` con el mismo valor que `GET /bodega-evaluations` (`BODEGA_READ_API_KEY`). Con JWT, `evaluado_por` queda con el nombre del token. Con API key, solo cambia si se envía en el body; si se omite en un PATCH existente, conserva el valor guardado. Al crear una evaluación nueva sin evaluador se usa `integracion-externa`.
 
 ```bash
 curl -X PATCH "https://api.ejemplo.com/calidad-evaluations/<id>" \
   -H "X-API-Key: $BODEGA_READ_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"cumple_norma": true}'
+  -d '{"cumple_norma": true, "evaluado_por": "Nombre del evaluador"}'
 ```
 
 ### 5) Lista “pura” ordenada
